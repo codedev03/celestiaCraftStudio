@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B132B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CelestiaCraft Studio — Offline Craft Inventory, Pricing & Invoicing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            night: {
+              950: '#070D1F',
+              900: '#0B132B',
+              800: '#1C2541',
+              700: '#2A3759',
+              600: '#3A506B',
+            },
+            celestial: {
+              teal: '#5BC0BE',
+              glow: '#6FFFE9',
+              mist: '#9BAEC8',
+            },
+            cloud: {
+              50: '#FAF9F6',
+              100: '#F8F9FA',
+              200: '#EEF1F6',
+              300: '#DCE3EE',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & refined transitions */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .view-animate {
+      animation: fadeSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Dreamy subtle starry glow in dark mode */
+    .night-sky-bg {
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(91, 192, 190, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 25%, rgba(58, 80, 107, 0.22) 0%, transparent 45%);
+    }
+    .cloud-sky-bg {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(91, 192, 190, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 90% 20%, rgba(58, 80, 107, 0.07) 0%, transparent 50%);
+    }
+    /* Strict containment & custom arrow for select dropdowns inside mobile grid cards */
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      padding-right: 2rem !important;
+      background-repeat: no-repeat;
+      background-position: right 0.65rem center;
+      background-size: 0.95rem 0.95rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233A506B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    }
+    html.dark select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239BAEC8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    }
+    /* Print-specific rules for clean Invoice PDF export */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #invoicePrintModal,
+      #invoicePrintModal * {
+        visibility: visible !important;
+      }
+      #invoicePrintModal {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        z-index: 99999 !important;
+      }
+      #invoicePrintSheet {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        background: #FFFFFF !important;
+        color: #0B132B !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-cloud-200 dark:bg-night-950 text-night-900 dark:text-cloud-50 min-h-screen flex justify-center">
+
+  <!-- App Shell Container (Mobile Frame on Desktop, Full Width on Mobile) -->
+  <div id="appContainer" class="w-full max-w-md min-h-screen bg-cloud-50 dark:bg-night-900 cloud-sky-bg dark:night-sky-bg shadow-2xl flex flex-col relative overflow-x-hidden border-x border-cloud-300/70 dark:border-night-700/60">
+
+    <!-- Optional Security PIN Lock Overlay -->
+    <div id="pinLockOverlay" class="hidden fixed inset-0 z-50 bg-night-900/95 backdrop-blur-md flex items-center justify-center p-6">
+      <div class="w-full max-w-xs bg-night-800 border border-night-600/60 rounded-3xl p-6 text-center shadow-2xl">
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-night-700 flex items-center justify-center text-celestial-teal shadow-inner">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 class="font-display text-lg font-bold text-cloud-50">Studio Vault Locked</h2>
+        <p class="text-xs text-celestial-mist mt-1 mb-5">Enter your 4-digit security PIN to unlock offline records</p>
+        <input id="pinUnlockInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full text-center tracking-[0.75em] text-2xl font-bold py-3 px-4 rounded-2xl bg-night-900 border border-night-600 text-cloud-50 focus:outline-none focus:border-celestial-teal mb-3" />
+        <p id="pinUnlockError" class="text-xs text-rose-400 h-4 mb-3"></p>
+        <button id="pinUnlockBtn" type="button" class="w-full py-3 rounded-2xl bg-celestial-teal text-night-900 font-semibold text-sm hover:opacity-95 active:scale-[0.99] transition">
+          Unlock Studio
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-cloud-50/85 dark:bg-night-900/85 border-b border-cloud-300/70 dark:border-night-700/60 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-night-800 to-night-600 dark:from-celestial-teal dark:to-night-600 flex items-center justify-center text-cloud-50 dark:text-night-900 shadow-sm">
+          <!-- Crescent & Sparkle Craft Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            <path d="M19 3v4"/><path d="M21 5h-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="headerBrandName" class="font-display font-bold text-base tracking-tight text-night-900 dark:text-cloud-50 leading-tight">CelestiaCraft</h1>
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span class="text-[11px] font-medium text-night-600 dark:text-celestial-mist">Offline Vault Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Theme Switcher & Settings Button -->
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center p-1 rounded-2xl bg-cloud-200 dark:bg-night-800 border border-cloud-300/80 dark:border-night-700">
+          <button id="lightModeBtn" type="button" aria-label="Switch to Light Mode" title="Off-White Cloud Light Mode" class="p-1.5 rounded-xl transition flex items-center gap-1 text-xs font-medium">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+          <button id="darkModeBtn" type="button" aria-label="Switch to Dark Mode" title="Dreamy Night Sky Dark Mode" class="p-1.5 rounded-xl transition flex items-center gap-1 text-xs font-medium">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+
+        <button id="openSettingsBtn" type="button" aria-label="Studio Settings & Backup" title="Studio Settings, Security & Backup" class="p-2 rounded-2xl bg-cloud-200 dark:bg-night-800 border border-cloud-300/80 dark:border-night-700 text-night-700 dark:text-celestial-mist hover:text-night-900 dark:hover:text-cloud-50 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="mainContent" class="flex-1 px-4 pt-4 pb-24 overflow-y-auto no-scrollbar">
+
+      <!-- ==================== VIEW 1: DASHBOARD (LANDING) ==================== -->
+      <section id="view-dashboard" class="view-section view-animate space-y-5">
+        <!-- Hero Summary Card (Clean, Clutter-Free) -->
+        <div class="rounded-3xl p-5 bg-gradient-to-br from-night-900 via-night-800 to-night-600 text-cloud-50 shadow-lg relative overflow-hidden border border-night-700/80">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-celestial-teal/15 blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-medium uppercase tracking-wider text-celestial-mist">Total Raw Material Investment</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-celestial-teal/20 text-celestial-glow border border-celestial-teal/30">INR (₹)</span>
+          </div>
+          <div id="dashTotalSpend" class="font-display text-3xl font-bold tracking-tight mt-1">₹0.00</div>
+          <p class="text-xs text-celestial-mist mt-1.5">Tracked across <span id="dashShopCount" class="text-cloud-50 font-semibold">0</span> shops &amp; suppliers</p>
+
+          <div class="grid grid-cols-3 gap-2.5 mt-5 pt-4 border-t border-night-600/50">
+            <div>
+              <div class="text-[11px] text-celestial-mist">Materials</div>
+              <div id="dashMaterialCount" class="font-display text-lg font-bold text-cloud-50">0</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-celestial-mist">Products</div>
+              <div id="dashProductCount" class="font-display text-lg font-bold text-cloud-50">0</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-celestial-mist">Invoiced</div>
+              <div id="dashInvoiceTotal" class="font-display text-lg font-bold text-celestial-glow">₹0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sorted Menu Quick Actions (Clean 2x2 Grid) -->
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-night-600 dark:text-celestial-mist mb-2.5 px-1">Studio Modules</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" data-nav="materials" class="nav-trigger text-left p-4 rounded-3xl bg-white dark:bg-night-800 border border-cloud-300/80 dark:border-night-700/80 shadow-sm hover:border-celestial-teal transition active:scale-[0.98]">
+              <div class="w-10 h-10 rounded-2xl bg-night-900/5 dark:bg-night-700 text-night-800 dark:text-celestial-teal flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+              </div>
+              <div class="font-display font-semibold text-sm text-night-900 dark:text-cloud-50">Raw Materials</div>
+              <p class="text-xs text-night-600 dark:text-celestial-mist mt-0.5">Log resin, beads &amp; shop rates</p>
+            </button>
+
+            <button type="button" data-nav="calculator" class="nav-trigger text-left p-4 rounded-3xl bg-white dark:bg-night-800 border border-cloud-300/80 dark:border-night-700/80 shadow-sm hover:border-celestial-teal transition active:scale-[0.98]">
+              <div class="w-10 h-10 rounded-2xl bg-night-900/5 dark:bg-night-700 text-night-800 dark:text-celestial-teal flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+              </div>
+              <div class="font-display font-semibold text-sm text-night-900 dark:text-cloud-50">Price Calculator</div>
+              <p class="text-xs text-night-600 dark:text-celestial-mist mt-0.5">Recipe cost &amp; profit margin</p>
+            </button>
+
+            <button type="button" data-nav="invoices" class="nav-trigger text-left p-4 rounded-3xl bg-white dark:bg-night-800 border border-cloud-300/80 dark:border-night-700/80 shadow-sm hover:border-celestial-teal transition active:scale-[0.98]">
+              <div class="w-10 h-10 rounded-2xl bg-night-900/5 dark:bg-night-700 text-night-800 dark:text-celestial-teal flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              </div>
+              <div class="font-display font-semibold text-sm text-night-900 dark:text-cloud-50">Client Invoices</div>
+              <p class="text-xs text-night-600 dark:text-celestial-mist mt-0.5">Create &amp; print PDF bills</p>
+            </button>
+
+            <button type="button" id="dashQuickAddMaterialBtn" class="text-left p-4 rounded-3xl bg-white dark:bg-night-800 border border-cloud-300/80 dark:border-night-700/80 shadow-sm hover:border-celestial-teal transition active:scale-[0.98]">
+              <div class="w-10 h-10 rounded-2xl bg-celestial-teal/15 text-night-800 dark:text-celestial-teal flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              </div>
+              <div class="font-display font-semibold text-sm text-night-900 dark:text-cloud-50">+ Log Purchase</div>
+              <p class="text-xs text-night-600 dark:text-celestial-mist mt-0.5">Add new shop bill item</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Final Products Snapshot -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-night-600 dark:text-celestial-mist">Saved Product Catalog</h2>
+            <button type="button" data-nav="calculator" class="nav-trigger text-xs font-semibold text-night-700 dark:text-celestial-teal hover:underline">+ New Recipe</button>
+          </div>
+          <div id="dashProductList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: RAW MATERIALS INVENTORY ==================== -->
+      <section id="view-materials" class="view-section hidden view-animate space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-bold text-night-900 dark:text-cloud-50">Raw Materials</h2>
+            <p class="text-xs text-night-600 dark:text-celestial-mist">Track shop rates &amp; auto-unit costs</p>
+          </div>
+          <button id="toggleMaterialFormBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-night-900 dark:bg-celestial-teal text-cloud-50 dark:text-night-900 font-semibold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Item</span>
+          </button>
+        </div>
+
+        <!-- Add / Edit Raw Material Drawer Form -->
+        <form id="materialForm" class="hidden rounded-3xl p-4 bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-700 shadow-md space-y-3 overflow-x-hidden w-full max-w-full">
+          <div class="flex items-center justify-between border-b border-cloud-200 dark:border-night-700 pb-2">
+            <h3 id="materialFormTitle" class="font-display font-semibold text-sm text-night-900 dark:text-cloud-50">Add Raw Material Purchase</h3>
+            <button id="cancelMaterialFormBtn" type="button" class="text-xs text-night-600 dark:text-celestial-mist hover:text-rose-500">Cancel</button>
+          </div>
+          <input type="hidden" id="matEditId" value="" />
+
+          <div class="grid grid-cols-1 gap-3 w-full max-w-full">
+            <div class="min-w-0">
+              <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Material Name *</label>
+              <input id="matName" type="text" required maxlength="80" placeholder="e.g., Epoxy Resin 3:1, Gold Keyrings" class="w-full max-w-full min-w-0 px-3.5 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 w-full max-w-full">
+              <div class="min-w-0">
+                <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Shop / Vendor *</label>
+                <input id="matShop" type="text" required maxlength="60" placeholder="e.g., CraftVilla Store" class="w-full max-w-full min-w-0 px-3.5 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+              </div>
+              <div class="min-w-0">
+                <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Category</label>
+                <select id="matCategory" class="w-full max-w-full min-w-0 px-3 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal truncate">
+                  <option value="Resin & Liquids">Resin &amp; Liquids</option>
+                  <option value="Findings & Rings">Findings &amp; Rings</option>
+                  <option value="Beads & Sequins">Beads &amp; Sequins</option>
+                  <option value="Wires & Chains">Wires &amp; Chains</option>
+                  <option value="Paper & Packaging">Paper &amp; Packaging</option>
+                  <option value="Other Supplies">Other Supplies</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 w-full max-w-full">
+              <div class="min-w-0">
+                <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1 truncate">Pack Price (₹) *</label>
+                <input id="matPrice" type="number" step="0.01" min="0" required placeholder="850" class="w-full max-w-full min-w-0 px-3 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+              </div>
+              <div class="min-w-0">
+                <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1 truncate">Pack Qty *</label>
+                <input id="matQty" type="number" step="0.01" min="0.01" required placeholder="1000" class="w-full max-w-full min-w-0 px-3 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+              </div>
+              <div class="min-w-0">
+                <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1 truncate">Unit *</label>
+                <select id="matUnit" class="w-full max-w-full min-w-0 px-2.5 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal truncate">
+                  <option value="g">g (grams)</option>
+                  <option value="ml">ml</option>
+                  <option value="pcs">pcs</option>
+                  <option value="m">m (meters)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-cloud-200/80 dark:bg-night-900/90 border border-cloud-300/70 dark:border-night-700">
+              <span class="text-xs text-night-600 dark:text-celestial-mist">Calculated Unit Cost:</span>
+              <span id="matUnitPreview" class="font-display font-bold text-sm text-night-900 dark:text-celestial-teal">₹0.00 / unit</span>
+            </div>
+
+            <div class="min-w-0">
+              <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Purchase Date</label>
+              <input id="matDate" type="date" class="w-full max-w-full min-w-0 px-3.5 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-2xl bg-night-900 dark:bg-celestial-teal text-cloud-50 dark:text-night-900 font-semibold text-sm shadow-sm hover:opacity-95 transition">
+            Save Material to Inventory
+          </button>
+        </form>
+
+        <!-- Search & Shop Filter -->
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-night-600 dark:text-celestial-mist" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="materialSearchInput" type="search" placeholder="Search material or shop..." class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal" />
+          </div>
+          <select id="materialShopFilter" aria-label="Filter by shop" class="px-3 py-2.5 rounded-2xl bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal max-w-[135px]">
+            <option value="ALL">All Shops</option>
+          </select>
+        </div>
+
+        <!-- Materials List -->
+        <div id="materialsListContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== VIEW 3: FINAL PRODUCT PRICING CALCULATOR ==================== -->
+      <section id="view-calculator" class="view-section hidden view-animate space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-bold text-night-900 dark:text-cloud-50">Product Pricing Calculator</h2>
+            <p class="text-xs text-night-600 dark:text-celestial-mist">Combine raw materials &amp; set profit margin</p>
+          </div>
+          <button id="resetCalcBtn" type="button" class="text-xs font-medium px-3 py-1.5 rounded-xl bg-cloud-200 dark:bg-night-800 text-night-700 dark:text-celestial-mist hover:text-rose-500 transition">
+            Clear
+          </button>
+        </div>
+
+        <!-- Product Name Input -->
+        <div class="rounded-3xl p-4 bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-700 space-y-3 shadow-sm">
+          <div>
+            <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Final Product Name *</label>
+            <input id="calcProductName" type="text" maxlength="80" placeholder="e.g., Galaxy Resin Initial Keychain" class="w-full px-3.5 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm font-medium focus:outline-none focus:border-celestial-teal" />
+          </div>
+
+          <!-- Add Raw Material to Recipe -->
+          <div>
+            <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Add Raw Material Used</label>
+            <div class="flex gap-2">
+              <select id="calcMaterialSelect" class="flex-1 px-3 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal">
+                <option value="">-- Choose material from inventory --</option>
+              </select>
+              <button id="calcAddIngredientBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-night-900 dark:bg-celestial-teal text-cloud-50 dark:text-night-900 font-semibold text-xs shrink-0 active:scale-95 transition">
+                + Add
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Recipe Ingredients List -->
+          <div id="calcRecipeList" class="space-y-2 pt-1"></div>
+        </div>
+
+        <!-- Additional Overheads & Profit Margin -->
+        <div class="rounded-3xl p-4 bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-700 space-y-3 shadow-sm">
+          <h3 class="font-display font-semibold text-xs uppercase tracking-wider text-night-600 dark:text-celestial-mist">Labor, Packaging &amp; Margin</h3>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] text-night-600 dark:text-celestial-mist mb-1">Packaging (₹)</label>
+              <input id="calcPackaging" type="number" min="0" step="0.5" value="15" class="w-full px-3 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-night-600 dark:text-celestial-mist mb-1">Labor/Time (₹)</label>
+              <input id="calcLabor" type="number" min="0" step="1" value="60" class="w-full px-3 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-night-600 dark:text-celestial-mist mb-1">Overhead (₹)</label>
+              <input id="calcOverhead" type="number" min="0" step="0.5" value="10" class="w-full px-3 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-sm focus:outline-none focus:border-celestial-teal" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-medium text-night-600 dark:text-celestial-mist">Target Profit Markup (%)</label>
+              <span id="calcMarginBadge" class="text-xs font-bold text-night-900 dark:text-celestial-teal">50%</span>
+            </div>
+            <input id="calcMarginSlider" type="range" min="0" max="300" step="5" value="50" class="w-full accent-celestial-teal cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Live Pricing Breakdown Card -->
+        <div class="rounded-3xl p-5 bg-gradient-to-br from-night-900 via-night-800 to-night-600 text-cloud-50 shadow-lg border border-night-700 space-y-3">
+          <div class="flex justify-between text-xs text-celestial-mist">
+            <span>Raw Materials Subtotal</span>
+            <span id="resMatCost" class="font-semibold text-cloud-50">₹0.00</span>
+          </div>
+          <div class="flex justify-between text-xs text-celestial-mist">
+            <span>Packaging + Labor + Overhead</span>
+            <span id="resExtraCost" class="font-semibold text-cloud-50">₹0.00</span>
+          </div>
+          <div class="flex justify-between text-xs text-celestial-mist pt-2 border-t border-night-600/60">
+            <span>Total Production Cost</span>
+            <span id="resTotalCost" class="font-semibold text-cloud-50">₹0.00</span>
+          </div>
+          <div class="flex items-end justify-between pt-2 border-t border-night-600/60">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-celestial-mist">Recommended Selling Price</div>
+              <div id="resSellingPrice" class="font-display text-2xl font-bold text-celestial-glow">₹0.00</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-celestial-mist">Net Profit / Unit</div>
+              <div id="resNetProfit" class="font-display text-base font-bold text-emerald-400">+₹0.00</div>
+            </div>
+          </div>
+
+          <button id="saveProductRecipeBtn" type="button" class="w-full mt-2 py-3 rounded-2xl bg-celestial-teal text-night-900 font-bold text-sm shadow-md hover:opacity-95 active:scale-[0.99] transition">
+            Save Product to Catalog &amp; Invoice Menu
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: CUSTOMER INVOICING ==================== -->
+      <section id="view-invoices" class="view-section hidden view-animate space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-bold text-night-900 dark:text-cloud-50">Customer Invoices</h2>
+            <p class="text-xs text-night-600 dark:text-celestial-mist">Generate &amp; print customer bills in ₹</p>
+          </div>
+          <span id="invNumberBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-night-900/10 dark:bg-night-800 text-night-800 dark:text-celestial-teal border border-cloud-300 dark:border-night-700">#INV-1001</span>
+        </div>
+
+        <!-- Invoice Builder Card -->
+        <div class="rounded-3xl p-4 bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-700 space-y-3 shadow-sm">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Customer Name *</label>
+              <input id="invCustomerName" type="text" maxlength="80" placeholder="e.g., Ananya Sharma" class="w-full px-3 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Phone / Email</label>
+              <input id="invCustomerContact" type="text" maxlength="60" placeholder="+91 98765 43210" class="w-full px-3 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Invoice Date</label>
+              <input id="invDate" type="date" class="w-full px-3 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Payment Status</label>
+              <select id="invStatus" class="w-full px-3 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal">
+                <option value="Paid (UPI)">Paid (UPI)</option>
+                <option value="Paid (Cash)">Paid (Cash)</option>
+                <option value="Unpaid / Pending">Unpaid / Pending</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Quick Pick from Saved Products -->
+          <div class="pt-2 border-t border-cloud-200 dark:border-night-700">
+            <label class="block text-[11px] font-medium text-night-600 dark:text-celestial-mist mb-1">Add Product to Invoice</label>
+            <div class="flex gap-2">
+              <select id="invProductPicker" class="flex-1 px-3 py-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal">
+                <option value="">-- Pick saved product or custom --</option>
+              </select>
+              <button id="invAddCustomItemBtn" type="button" class="px-3 py-2.5 rounded-2xl bg-night-900 dark:bg-celestial-teal text-cloud-50 dark:text-night-900 font-semibold text-xs shrink-0">
+                + Item
+              </button>
+            </div>
+          </div>
+
+          <!-- Invoice Line Items -->
+          <div id="invLineItemsList" class="space-y-2"></div>
+
+          <!-- Discount & GST -->
+          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-cloud-200 dark:border-night-700">
+            <div>
+              <label class="block text-[11px] text-night-600 dark:text-celestial-mist mb-1">Discount (₹)</label>
+              <input id="invDiscount" type="number" min="0" step="1" value="0" class="w-full px-3 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-night-600 dark:text-celestial-mist mb-1">GST / Tax (%)</label>
+              <select id="invGstRate" class="w-full px-3 py-2 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs focus:outline-none focus:border-celestial-teal">
+                <option value="0">0% (Exempt / Composition)</option>
+                <option value="5">5% GST</option>
+                <option value="12">12% GST</option>
+                <option value="18">18% GST</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Grand Total Box -->
+          <div class="p-3.5 rounded-2xl bg-night-900 text-cloud-50 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-celestial-mist">Invoice Grand Total</div>
+              <div id="invGrandTotalDisplay" class="font-display text-xl font-bold text-celestial-glow">₹0.00</div>
+            </div>
+            <button id="createInvoiceBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-celestial-teal text-night-900 font-bold text-xs shadow-sm hover:opacity-95 active:scale-95 transition">
+              Generate &amp; Preview Bill
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Invoices History -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-night-600 dark:text-celestial-mist mb-2 px-1">Recent Invoices</h3>
+          <div id="savedInvoicesList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Sticky Navigation Menu Bar (4 Sorted Modules) -->
+    <nav aria-label="Primary Studio Navigation" class="fixed bottom-0 w-full max-w-md z-30 backdrop-blur-lg bg-cloud-50/90 dark:bg-night-900/90 border-t border-cloud-300/80 dark:border-night-700/70 px-2 py-2 grid grid-cols-4 gap-1">
+      <button type="button" data-nav="dashboard" class="nav-btn active flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span class="text-[11px] font-semibold">Home</span>
+      </button>
+
+      <button type="button" data-nav="materials" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span class="text-[11px] font-semibold">Materials</span>
+      </button>
+
+      <button type="button" data-nav="calculator" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        <span class="text-[11px] font-semibold">Pricing</span>
+      </button>
+
+      <button type="button" data-nav="invoices" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="text-[11px] font-semibold">Invoices</span>
+      </button>
+    </nav>
+
+    <!-- ==================== MODAL: STUDIO SETTINGS, SECURITY & BACKUP ==================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-40 bg-night-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-md bg-cloud-50 dark:bg-night-800 border border-cloud-300 dark:border-night-700 rounded-3xl p-5 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-cloud-200 dark:border-night-700 pb-3">
+          <h3 class="font-display font-bold text-base text-night-900 dark:text-cloud-50">Studio Profile, Security &amp; Backup</h3>
+          <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-xl bg-cloud-200 dark:bg-night-700 text-night-700 dark:text-cloud-50">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- Business Header Details for Invoices -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-night-600 dark:text-celestial-mist">Brand Details (Shown on Invoices)</h4>
+          <input id="setBizName" type="text" maxlength="60" placeholder="Studio / Brand Name" class="w-full px-3.5 py-2.5 rounded-2xl bg-white dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs" />
+          <input id="setBizTagline" type="text" maxlength="90" placeholder="Tagline (e.g., Handcrafted Resin & Stationery)" class="w-full px-3.5 py-2.5 rounded-2xl bg-white dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs" />
+          <input id="setBizContact" type="text" maxlength="90" placeholder="Phone / UPI ID / City" class="w-full px-3.5 py-2.5 rounded-2xl bg-white dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs" />
+          <button id="saveBizProfileBtn" type="button" class="w-full py-2.5 rounded-2xl bg-night-900 dark:bg-celestial-teal text-cloud-50 dark:text-night-900 font-semibold text-xs">
+            Save Brand Header
+          </button>
+        </div>
+
+        <!-- Security PIN Lock (SHA-256) -->
+        <div class="space-y-2 pt-3 border-t border-cloud-200 dark:border-night-700">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-night-600 dark:text-celestial-mist">App Privacy Lock (SHA-256 PIN)</h4>
+          <div class="flex gap-2">
+            <input id="setNewPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Set 4-digit PIN" class="flex-1 px-3.5 py-2 rounded-2xl bg-white dark:bg-night-900 border border-cloud-300 dark:border-night-700 text-xs" />
+            <button id="savePinBtn" type="button" class="px-3.5 py-2 rounded-2xl bg-night-800 dark:bg-night-700 text-cloud-50 font-semibold text-xs">Enable PIN</button>
+            <button id="removePinBtn" type="button" class="px-3 py-2 rounded-2xl bg-rose-500/15 text-rose-500 font-semibold text-xs">Off</button>
+          </div>
+          <p id="pinStatusText" class="text-[11px] text-night-600 dark:text-celestial-mist"></p>
+        </div>
+
+        <!-- Offline JSON Backup & Restore -->
+        <div class="space-y-2 pt-3 border-t border-cloud-200 dark:border-night-700">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-night-600 dark:text-celestial-mist">Offline Vault Backup</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportBackupBtn" type="button" class="py-2.5 px-3 rounded-2xl bg-white dark:bg-night-900 border border-cloud-300 dark:border-night-700 font-semibold text-xs">
+              Export JSON
+            </button>
+            <label class="py-2.5 px-3 rounded-2xl bg-white dark:bg-night-900 border border-cloud-300 dark:border-night-700 font-semibold text-xs text-center cursor-pointer">
+              Import JSON
+              <input id="importBackupInput" type="file" accept="application/json" class="hidden" />
+            </label>
+          </div>
+          <button id="resetDemoDataBtn" type="button" class="w-full py-2 rounded-2xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition">
+            Restore Sample Starter Data
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: PRINTABLE INVOICE PREVIEW ==================== -->
+    <div id="invoicePrintModal" class="hidden fixed inset-0 z-50 bg-night-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div class="w-full max-w-md space-y-3">
+        <!-- Printable Sheet -->
+        <div id="invoicePrintSheet" class="bg-white text-night-900 rounded-3xl p-6 shadow-2xl border border-cloud-300 space-y-4">
+          <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+            <div>
+              <h2 id="prevBizName" class="font-display font-bold text-lg text-night-900">CelestiaCraft Studio</h2>
+              <p id="prevBizTagline" class="text-xs text-slate-500">Handcrafted Resin &amp; Stationery</p>
+              <p id="prevBizContact" class="text-[11px] text-slate-500 mt-0.5">UPI: celestiacraft@upi</p>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-night-900 text-white font-display font-bold text-xs tracking-wide">INVOICE</span>
+              <div id="prevInvNumber" class="text-xs font-bold text-night-900 mt-1.5">#INV-1001</div>
+              <div id="prevInvDate" class="text-[11px] text-slate-500">2026-12-02</div>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center bg-slate-50 p-3 rounded-2xl">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Billed To</div>
+              <div id="prevCustName" class="font-semibold text-sm text-night-900">Customer Name</div>
+              <div id="prevCustContact" class="text-xs text-slate-500"></div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Status</div>
+              <span id="prevInvStatus" class="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Paid (UPI)</span>
+            </div>
+          </div>
+
+          <!-- Line Items Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
+                  <th class="py-2">Item</th>
+                  <th class="py-2 text-center">Qty</th>
+                  <th class="py-2 text-right">Rate</th>
+                  <th class="py-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody id="prevItemsBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+
+          <!-- Totals Breakdown -->
+          <div class="border-t border-slate-200 pt-3 space-y-1.5 text-xs">
+            <div class="flex justify-between text-slate-500">
+              <span>Subtotal</span>
+              <span id="prevSubtotal">₹0.00</span>
+            </div>
+            <div id="prevDiscountRow" class="flex justify-between text-emerald-600">
+              <span>Discount</span>
+              <span id="prevDiscount">-₹0.00</span>
+            </div>
+            <div id="prevGstRow" class="flex justify-between text-slate-500">
+              <span id="prevGstLabel">GST (0%)</span>
+              <span id="prevGstAmount">₹0.00</span>
+            </div>
+            <div class="flex justify-between font-display font-bold text-base text-night-900 pt-2 border-t border-slate-200">
+              <span>Grand Total</span>
+              <span id="prevGrandTotal">₹0.00</span>
+            </div>
+          </div>
+
+          <p class="text-center text-[11px] text-slate-400 pt-2">Thank you for supporting handmade artistry!</p>
+        </div>
+
+        <!-- Print & Close Controls -->
+        <div class="no-print flex gap-2.5">
+          <button id="printInvoiceActionBtn" type="button" class="flex-1 py-3 rounded-2xl bg-celestial-teal text-night-900 font-bold text-sm shadow-lg">
+            Print / Save PDF
+          </button>
+          <button id="closeInvoicePreviewBtn" type="button" class="px-5 py-3 rounded-2xl bg-night-800 text-cloud-50 font-semibold text-sm border border-night-600">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-intrusive Toast Notification -->
+    <div id="toastBanner" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300 transform -translate-y-2">
+      <div id="toastText" class="px-4 py-2 rounded-full bg-night-900 dark:bg-celestial-teal text-cloud-50 dark:text-night-900 text-xs font-semibold shadow-xl border border-night-700 dark:border-transparent whitespace-nowrap"></div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * CelestiaCraft Studio - Offline-First Craft Inventory, Product Pricing & Invoicing Engine
+     * Security & Reliability Architecture:
+     * - Zero raw innerHTML with user strings; strict DOM node creation via textContent & sanitizeStr().
+     * - Strict finite numeric validation (>= 0) on all prices, quantities, margins, and taxes.
+     * - Web Crypto SHA-256 local PIN hashing for vault privacy.
+     * - Resilient localStorage persistence with automatic starter seed and JSON backup/restore.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        STATE: 'celestiacraft_vault_v1',
+        THEME: 'celestiacraft_theme_v1',
+        PIN_HASH: 'celestiacraft_pin_hash_v1'
+      };
+
+      // Pre-loaded realistic craft & stationery inventory on first launch
+      const DEFAULT_STATE = {
+        profile: {
+          name: 'CelestiaCraft Studio',
+          tagline: 'Handcrafted Resin Art & Boutique Stationery',
+          contact: '+91 98470 11223 • UPI: celestiacraft@okicici'
+        },
+        materials: [
+          {
+            id: 'mat_1',
+            name: 'Crystal Epoxy Resin 3:1 (Hardener + Resin)',
+            shop: 'Kochi Craft Hub',
+            category: 'Resin & Liquids',
+            price: 960,
+            qty: 1000,
+            unit: 'g',
+            date: '2026-11-24'
+          },
+          {
+            id: 'mat_2',
+            name: 'Crystal Epoxy Resin 3:1 (Bulk Pack)',
+            shop: 'Artisan Wholesale Direct',
+            category: 'Resin & Liquids',
+            price: 840,
+            qty: 1000,
+            unit: 'g',
+            date: '2026-11-29'
+          },
+          {
+            id: 'mat_3',
+            name: 'Gold Plated Swivel Keyrings with Chain',
+            shop: 'Pearl & Findings Emporium',
+            category: 'Findings & Rings',
+            price: 350,
+            qty: 50,
+            unit: 'pcs',
+            date: '2026-11-25'
+          },
+          {
+            id: 'mat_4',
+            name: '0.4mm Anti-Tarnish Craft Copper Wire',
+            shop: 'Kochi Craft Hub',
+            category: 'Wires & Chains',
+            price: 180,
+            qty: 15,
+            unit: 'm',
+            date: '2026-11-26'
+          },
+          {
+            id: 'mat_5',
+            name: 'Iridescent Starlight Sequins Mix',
+            shop: 'Sparkle Stationery Mart',
+            category: 'Beads & Sequins',
+            price: 120,
+            qty: 100,
+            unit: 'g',
+            date: '2026-11-27'
+          },
+          {
+            id: 'mat_6',
+            name: 'Czech Faceted Glass Beads (4mm)',
+            shop: 'Pearl & Findings Emporium',
+            category: 'Beads & Sequins',
+            price: 240,
+            qty: 200,
+            unit: 'pcs',
+            date: '2026-11-28'
+          }
+        ],
+        products: [
+          {
+            id: 'prod_1',
+            name: 'Midnight Sky Resin Initial Keychain',
+            ingredients: [
+              { materialId: 'mat_2', qtyUsed: 28 },
+              { materialId: 'mat_3', qtyUsed: 1 },
+              { materialId: 'mat_5', qtyUsed: 3 }
+            ],
+            packaging: 15,
+            labor: 65,
+            overhead: 10,
+            marginPercent: 60,
+            costPrice: 124.12,
+            sellingPrice: 199
+          },
+          {
+            id: 'prod_2',
+            name: 'Celestial Beaded Bookmark & Charm',
+            ingredients: [
+              { materialId: 'mat_4', qtyUsed: 0.6 },
+              { materialId: 'mat_6', qtyUsed: 12 },
+              { materialId: 'mat_3', qtyUsed: 1 }
+            ],
+            packaging: 18,
+            labor: 70,
+            overhead: 12,
+            marginPercent: 55,
+            costPrice: 128.60,
+            sellingPrice: 199
+          }
+        ],
+        invoices: [
+          {
+            id: 'inv_1001',
+            number: 'INV-1001',
+            date: '2026-12-01',
+            customerName: 'Meera Nair',
+            customerContact: '+91 94471 88210',
+            status: 'Paid (UPI)',
+            items: [
+              { name: 'Midnight Sky Resin Initial Keychain', qty: 2, rate: 199 },
+              { name: 'Celestial Beaded Bookmark & Charm', qty: 1, rate: 199 }
+            ],
+            discount: 20,
+            gstRate: 0,
+            grandTotal: 577
+          }
+        ],
+        nextInvoiceSeq: 1002
+      };
+
+      // In-memory working state
+      let appState = loadState();
+      let currentRecipe = []; // [{ materialId, qtyUsed }]
+      let currentInvoiceItems = []; // [{ name, qty, rate }]
+
+      // ==================== SECURITY & FORMATTING HELPERS ====================
+
+      function sanitizeText(str, maxLen = 100) {
+        if (typeof str !== 'string') return '';
+        return str.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, maxLen);
+      }
+
+      function safeNum(val, fallback = 0, min = 0, max = 10000000) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, n));
+      }
+
+      function formatINR(amount) {
+        const val = safeNum(amount, 0, -10000000, 100000000);
+        return '₹' + val.toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function formatINRCompact(amount) {
+        const val = safeNum(amount, 0, 0, 100000000);
+        return '₹' + val.toLocaleString('en-IN', {
+          maximumFractionDigits: 0
+        });
+      }
+
+      function todayISO() {
+        return new Date().toISOString().split('T')[0];
+      }
+
+      function showToast(message) {
+        const banner = document.getElementById('toastBanner');
+        const text = document.getElementById('toastText');
+        text.textContent = sanitizeText(message, 80);
+        banner.classList.remove('opacity-0', '-translate-y-2');
+        banner.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          banner.classList.remove('opacity-100', 'translate-y-0');
+          banner.classList.add('opacity-0', '-translate-y-2');
+        }, 2400);
+      }
+
+      async function sha256Hex(text) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(text);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuffer))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      // ==================== STORAGE PERSISTENCE ====================
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.STATE);
+          if (!raw) {
+            localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(DEFAULT_STATE));
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') throw new Error('Corrupt state');
+          return {
+            profile: parsed.profile || DEFAULT_STATE.profile,
+            materials: Array.isArray(parsed.materials) ? parsed.materials : [],
+            products: Array.isArray(parsed.products) ? parsed.products : [],
+            invoices: Array.isArray(parsed.invoices) ? parsed.invoices : [],
+            nextInvoiceSeq: safeNum(parsed.nextInvoiceSeq, 1001, 1, 9999999)
+          };
+        } catch (err) {
+          console.error('Vault recovery triggered:', err);
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(appState));
+        } catch (err) {
+          showToast('Storage full! Export JSON backup.');
+        }
+      }
+
+      // ==================== THEME MANAGEMENT (NIGHT SKY & CLOUD OFF-WHITE) ====================
+
+      function applyTheme(mode) {
+        const html = document.documentElement;
+        const lightBtn = document.getElementById('lightModeBtn');
+        const darkBtn = document.getElementById('darkModeBtn');
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+        if (mode === 'dark') {
+          html.classList.add('dark');
+          darkBtn.classList.add('bg-night-900', 'text-celestial-teal', 'shadow-sm');
+          darkBtn.classList.remove('text-night-600');
+          lightBtn.classList.remove('bg-white', 'text-night-900', 'shadow-sm');
+          lightBtn.classList.add('text-celestial-mist');
+          if (metaTheme) metaTheme.setAttribute('content', '#0B132B');
+        } else {
+          html.classList.remove('dark');
+          lightBtn.classList.add('bg-white', 'text-night-900', 'shadow-sm');
+          lightBtn.classList.remove('text-celestial-mist');
+          darkBtn.classList.remove('bg-night-900', 'text-celestial-teal', 'shadow-sm');
+          darkBtn.classList.add('text-night-600');
+          if (metaTheme) metaTheme.setAttribute('content', '#FAF9F6');
+        }
+        try {
+          localStorage.setItem(STORAGE_KEYS.THEME, mode);
+        } catch (e) {}
+      }
+
+      function initTheme() {
+        let saved = 'dark'; // Default to Dreamy Night Sky Blue
+        try {
+          const stored = localStorage.getItem(STORAGE_KEYS.THEME);
+          if (stored === 'light' || stored === 'dark') saved = stored;
+        } catch (e) {}
+        applyTheme(saved);
+      }
+
+      // ==================== NAVIGATION ROUTING ====================
+
+      function switchView(viewName) {
+        const sections = document.querySelectorAll('.view-section');
+        sections.forEach(sec => {
+          if (sec.id === 'view-' + viewName) {
+            sec.classList.remove('hidden');
+            sec.classList.remove('view-animate');
+            void sec.offsetWidth;
+            sec.classList.add('view-animate');
+          } else {
+            sec.classList.add('hidden');
+          }
+        });
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isTarget = btn.getAttribute('data-nav') === viewName;
+          if (isTarget) {
+            btn.classList.add('bg-night-900', 'dark:bg-celestial-teal', 'text-cloud-50', 'dark:text-night-900', 'shadow-sm');
+            btn.classList.remove('text-night-600', 'dark:text-celestial-mist');
+          } else {
+            btn.classList.remove('bg-night-900', 'dark:bg-celestial-teal', 'text-cloud-50', 'dark:text-night-900', 'shadow-sm');
+            btn.classList.add('text-night-600', 'dark:text-celestial-mist');
+          }
+        });
+
+        if (viewName === 'dashboard') renderDashboard();
+        if (viewName === 'materials') renderMaterials();
+        if (viewName === 'calculator') renderCalculatorDropdowns();
+        if (viewName === 'invoices') renderInvoiceView();
+      }
+
+      // ==================== MODULE 1: DASHBOARD ====================
+
+      function renderDashboard() {
+        document.getElementById('headerBrandName').textContent = sanitizeText(appState.profile.name, 40) || 'CelestiaCraft';
+
+        const totalSpend = appState.materials.reduce((acc, m) => acc + safeNum(m.price, 0), 0);
+        const uniqueShops = new Set(appState.materials.map(m => sanitizeText(m.shop, 60).toLowerCase()).filter(Boolean));
+        const totalInvoiced = appState.invoices.reduce((acc, inv) => acc + safeNum(inv.grandTotal, 0), 0);
+
+        document.getElementById('dashTotalSpend').textContent = formatINR(totalSpend);
+        document.getElementById('dashShopCount').textContent = String(uniqueShops.size);
+        document.getElementById('dashMaterialCount').textContent = String(appState.materials.length);
+        document.getElementById('dashProductCount').textContent = String(appState.products.length);
+        document.getElementById('dashInvoiceTotal').textContent = formatINRCompact(totalInvoiced);
+
+        const listEl = document.getElementById('dashProductList');
+        listEl.replaceChildren();
+
+        if (appState.products.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'p-5 rounded-3xl bg-white dark:bg-night-800 border border-dashed border-cloud-300 dark:border-night-700 text-center text-xs text-night-600 dark:text-celestial-mist';
+          empty.textContent = 'No saved product recipes yet. Tap Pricing to build your first product!';
+          listEl.appendChild(empty);
+          return;
+        }
+
+        appState.products.forEach(prod => {
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-3xl bg-white dark:bg-night-800 border border-cloud-300/80 dark:border-night-700/80 flex items-center justify-between shadow-sm';
+
+          const left = document.createElement('div');
+          left.className = 'min-w-0 pr-2';
+
+          const title = document.createElement('div');
+          title.className = 'font-display font-semibold text-sm text-night-900 dark:text-cloud-50 truncate';
+          title.textContent = sanitizeText(prod.name, 80);
+
+          const meta = document.createElement('div');
+          meta.className = 'text-[11px] text-night-600 dark:text-celestial-mist mt-0.5';
+          const profit = safeNum(prod.sellingPrice, 0) - safeNum(prod.costPrice, 0);
+          meta.textContent = `Cost: ${formatINR(prod.costPrice)} • Profit: +${formatINR(profit)}`;
+
+          left.appendChild(title);
+          left.appendChild(meta);
+
+          const right = document.createElement('div');
+          right.className = 'flex items-center gap-2 shrink-0';
+
+          const priceTag = document.createElement('span');
+          priceTag.className = 'px-3 py-1.5 rounded-2xl bg-night-900 dark:bg-night-700 text-cloud-50 dark:text-celestial-glow font-display font-bold text-xs';
+          priceTag.textContent = formatINRCompact(prod.sellingPrice);
+
+          const billBtn = document.createElement('button');
+          billBtn.type = 'button';
+          billBtn.title = 'Add to Invoice';
+          billBtn.className = 'p-2 rounded-xl bg-celestial-teal/20 text-night-900 dark:text-celestial-teal hover:bg-celestial-teal/30 transition text-xs font-semibold';
+          billBtn.textContent = 'Bill';
+          billBtn.addEventListener('click', () => {
+            currentInvoiceItems.push({
+              name: sanitizeText(prod.name, 80),
+              qty: 1,
+              rate: safeNum(prod.sellingPrice, 0)
+            });
+            switchView('invoices');
+            showToast('Added product to new invoice');
+          });
+
+          right.appendChild(priceTag);
+          right.appendChild(billBtn);
+
+          card.appendChild(left);
+          card.appendChild(right);
+          listEl.appendChild(card);
+        });
+      }
+
+      // ==================== MODULE 2: RAW MATERIALS INVENTORY ====================
+
+      function getUnitCost(material) {
+        const price = safeNum(material.price, 0);
+        const qty = safeNum(material.qty, 1, 0.0001);
+        return price / qty;
+      }
+
+      function updateMaterialUnitPreview() {
+        const price = safeNum(document.getElementById('matPrice').value, 0);
+        const qty = safeNum(document.getElementById('matQty').value, 0);
+        const unit = sanitizeText(document.getElementById('matUnit').value, 10) || 'unit';
+        const preview = document.getElementById('matUnitPreview');
+        if (qty > 0) {
+          preview.textContent = `${formatINR(price / qty)} / ${unit}`;
+        } else {
+          preview.textContent = `₹0.00 / ${unit}`;
+        }
+      }
+
+      function openMaterialForm(editMaterial = null) {
+        const form = document.getElementById('materialForm');
+        form.classList.remove('hidden');
+        if (editMaterial) {
+          document.getElementById('materialFormTitle').textContent = 'Edit Raw Material';
+          document.getElementById('matEditId').value = editMaterial.id;
+          document.getElementById('matName').value = editMaterial.name;
+          document.getElementById('matShop').value = editMaterial.shop;
+          document.getElementById('matCategory').value = editMaterial.category;
+          document.getElementById('matPrice').value = editMaterial.price;
+          document.getElementById('matQty').value = editMaterial.qty;
+          document.getElementById('matUnit').value = editMaterial.unit;
+          document.getElementById('matDate').value = editMaterial.date || todayISO();
+        } else {
+          document.getElementById('materialFormTitle').textContent = 'Add Raw Material Purchase';
+          document.getElementById('matEditId').value = '';
+          form.reset();
+          document.getElementById('matDate').value = todayISO();
+        }
+        updateMaterialUnitPreview();
+      }
+
+      function renderMaterials() {
+        // Populate Shop Filter dropdown dynamically
+        const shopFilter = document.getElementById('materialShopFilter');
+        const currentFilter = shopFilter.value || 'ALL';
+        const shops = Array.from(new Set(appState.materials.map(m => sanitizeText(m.shop, 60)).filter(Boolean))).sort();
+
+        shopFilter.replaceChildren();
+        const allOpt = document.createElement('option');
+        allOpt.value = 'ALL';
+        allOpt.textContent = 'All Shops';
+        shopFilter.appendChild(allOpt);
+
+        shops.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          shopFilter.appendChild(opt);
+        });
+        if (shops.includes(currentFilter)) shopFilter.value = currentFilter;
+
+        const searchTerm = sanitizeText(document.getElementById('materialSearchInput').value, 60).toLowerCase();
+        const selectedShop = shopFilter.value;
+
+        const filtered = appState.materials.filter(m => {
+          const matchesShop = selectedShop === 'ALL' || m.shop === selectedShop;
+          const matchesQuery = !searchTerm ||
+            m.name.toLowerCase().includes(searchTerm) ||
+            m.shop.toLowerCase().includes(searchTerm) ||
+            m.category.toLowerCase().includes(searchTerm);
+          return matchesShop && matchesQuery;
+        });
+
+        const container = document.getElementById('materialsListContainer');
+        container.replaceChildren();
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'p-6 rounded-3xl bg-white dark:bg-night-800 border border-dashed border-cloud-300 dark:border-night-700 text-center text-xs text-night-600 dark:text-celestial-mist';
+          empty.textContent = 'No matching raw materials found. Tap "+ Add Item" to record a shop purchase.';
+          container.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(mat => {
+          const unitCost = getUnitCost(mat);
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-3xl bg-white dark:bg-night-800 border border-cloud-300/80 dark:border-night-700/80 shadow-sm space-y-2.5';
+
+          // Top row: Name + Pack Price
+          const topRow = document.createElement('div');
+          topRow.className = 'flex items-start justify-between gap-2';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'min-w-0';
+
+          const nameEl = document.createElement('h4');
+          nameEl.className = 'font-display font-semibold text-sm text-night-900 dark:text-cloud-50 leading-snug';
+          nameEl.textContent = sanitizeText(mat.name, 80);
+
+          const shopBadge = document.createElement('div');
+          shopBadge.className = 'flex flex-wrap items-center gap-1.5 mt-1';
+
+          const shopSpan = document.createElement('span');
+          shopSpan.className = 'inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-medium bg-night-900/5 dark:bg-night-700 text-night-800 dark:text-celestial-teal';
+          shopSpan.textContent = sanitizeText(mat.shop, 60);
+
+          const dateSpan = document.createElement('span');
+          dateSpan.className = 'text-[11px] text-night-600 dark:text-celestial-mist';
+          dateSpan.textContent = `• ${sanitizeText(mat.date || '', 15)}`;
+
+          shopBadge.appendChild(shopSpan);
+          shopBadge.appendChild(dateSpan);
+
+          infoDiv.appendChild(nameEl);
+          infoDiv.appendChild(shopBadge);
+
+          const priceBox = document.createElement('div');
+          priceBox.className = 'text-right shrink-0';
+
+          const totalPack = document.createElement('div');
+          totalPack.className = 'font-display font-bold text-sm text-night-900 dark:text-cloud-50';
+          totalPack.textContent = formatINR(mat.price);
+
+          const qtyLabel = document.createElement('div');
+          qtyLabel.className = 'text-[11px] text-night-600 dark:text-celestial-mist';
+          qtyLabel.textContent = `for ${safeNum(mat.qty, 0)} ${sanitizeText(mat.unit, 10)}`;
+
+          priceBox.appendChild(totalPack);
+          priceBox.appendChild(qtyLabel);
+
+          topRow.appendChild(infoDiv);
+          topRow.appendChild(priceBox);
+
+          // Bottom row: Unit rate highlight + Edit/Delete actions
+          const bottomRow = document.createElement('div');
+          bottomRow.className = 'pt-2 border-t border-cloud-200 dark:border-night-700/70 flex items-center justify-between';
+
+          const ratePill = document.createElement('span');
+          ratePill.className = 'text-xs font-semibold text-night-800 dark:text-celestial-glow';
+          ratePill.textContent = `Unit Rate: ${formatINR(unitCost)} / ${sanitizeText(mat.unit, 10)}`;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-2';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'px-2.5 py-1 rounded-xl bg-cloud-200 dark:bg-night-700 text-[11px] font-semibold text-night-800 dark:text-cloud-50 hover:opacity-80';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => openMaterialForm(mat));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2.5 py-1 rounded-xl bg-rose-500/10 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/20';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', () => {
+            appState.materials = appState.materials.filter(item => item.id !== mat.id);
+            saveState();
+            renderMaterials();
+            showToast('Material removed');
+          });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          bottomRow.appendChild(ratePill);
+          bottomRow.appendChild(actions);
+
+          card.appendChild(topRow);
+          card.appendChild(bottomRow);
+          container.appendChild(card);
+        });
+      }
+
+      // ==================== MODULE 3: FINAL PRODUCT PRICING CALCULATOR ====================
+
+      function renderCalculatorDropdowns() {
+        const select = document.getElementById('calcMaterialSelect');
+        select.replaceChildren();
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- Select raw material (with shop rate) --';
+        select.appendChild(placeholder);
+
+        appState.materials.forEach(mat => {
+          const opt = document.createElement('option');
+          opt.value = mat.id;
+          const rate = getUnitCost(mat);
+          opt.textContent = `${sanitizeText(mat.name, 45)} [${sanitizeText(mat.shop, 25)}] — ${formatINR(rate)}/${mat.unit}`;
+          select.appendChild(opt);
+        });
+
+        renderRecipeIngredients();
+        recalculateProductPricing();
+      }
+
+      function renderRecipeIngredients() {
+        const list = document.getElementById('calcRecipeList');
+        list.replaceChildren();
+
+        if (currentRecipe.length === 0) {
+          const hint = document.createElement('p');
+          hint.className = 'text-xs text-center py-3 text-night-600 dark:text-celestial-mist bg-cloud-100 dark:bg-night-900/60 rounded-2xl';
+          hint.textContent = 'No raw materials added yet. Pick materials above (e.g., 30g Resin + 1 Keyring).';
+          list.appendChild(hint);
+          return;
+        }
+
+        currentRecipe.forEach((item, index) => {
+          const mat = appState.materials.find(m => m.id === item.materialId);
+          if (!mat) return;
+
+          const unitRate = getUnitCost(mat);
+          const lineCost = unitRate * safeNum(item.qtyUsed, 0);
+
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300/70 dark:border-night-700 flex items-center justify-between gap-2';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1';
+
+          const title = document.createElement('div');
+          title.className = 'text-xs font-semibold text-night-900 dark:text-cloud-50 truncate';
+          title.textContent = sanitizeText(mat.name, 60);
+
+          const sub = document.createElement('div');
+          sub.className = 'text-[11px] text-night-600 dark:text-celestial-mist';
+          sub.textContent = `${sanitizeText(mat.shop, 30)} • ${formatINR(unitRate)}/${mat.unit}`;
+
+          info.appendChild(title);
+          info.appendChild(sub);
+
+          const controls = document.createElement('div');
+          controls.className = 'flex items-center gap-1.5 shrink-0';
+
+          const qtyInput = document.createElement('input');
+          qtyInput.type = 'number';
+          qtyInput.min = '0';
+          qtyInput.step = '0.1';
+          qtyInput.value = item.qtyUsed;
+          qtyInput.ariaLabel = 'Quantity used';
+          qtyInput.className = 'w-16 px-2 py-1.5 rounded-xl bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-600 text-xs text-right font-semibold';
+          qtyInput.addEventListener('input', (e) => {
+            currentRecipe[index].qtyUsed = safeNum(e.target.value, 0);
+            costSpan.textContent = formatINR(unitRate * currentRecipe[index].qtyUsed);
+            recalculateProductPricing();
+          });
+
+          const unitTag = document.createElement('span');
+          unitTag.className = 'text-[11px] text-night-600 dark:text-celestial-mist w-6';
+          unitTag.textContent = mat.unit;
+
+          const costSpan = document.createElement('span');
+          costSpan.className = 'text-xs font-bold text-night-900 dark:text-celestial-teal w-16 text-right';
+          costSpan.textContent = formatINR(lineCost);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'p-1 text-rose-500 hover:bg-rose-500/10 rounded-lg text-xs font-bold';
+          removeBtn.textContent = '✕';
+          removeBtn.addEventListener('click', () => {
+            currentRecipe.splice(index, 1);
+            renderRecipeIngredients();
+            recalculateProductPricing();
+          });
+
+          controls.appendChild(qtyInput);
+          controls.appendChild(unitTag);
+          controls.appendChild(costSpan);
+          controls.appendChild(removeBtn);
+
+          row.appendChild(info);
+          row.appendChild(controls);
+          list.appendChild(row);
+        });
+      }
+
+      function recalculateProductPricing() {
+        let rawMatSubtotal = 0;
+        currentRecipe.forEach(item => {
+          const mat = appState.materials.find(m => m.id === item.materialId);
+          if (mat) {
+            rawMatSubtotal += getUnitCost(mat) * safeNum(item.qtyUsed, 0);
+          }
+        });
+
+        const packaging = safeNum(document.getElementById('calcPackaging').value, 0);
+        const labor = safeNum(document.getElementById('calcLabor').value, 0);
+        const overhead = safeNum(document.getElementById('calcOverhead').value, 0);
+        const marginPct = safeNum(document.getElementById('calcMarginSlider').value, 50, 0, 500);
+
+        document.getElementById('calcMarginBadge').textContent = `${marginPct}%`;
+
+        const extraSubtotal = packaging + labor + overhead;
+        const totalCost = rawMatSubtotal + extraSubtotal;
+        const sellingPrice = totalCost * (1 + marginPct / 100);
+        const netProfit = sellingPrice - totalCost;
+
+        document.getElementById('resMatCost').textContent = formatINR(rawMatSubtotal);
+        document.getElementById('resExtraCost').textContent = formatINR(extraSubtotal);
+        document.getElementById('resTotalCost').textContent = formatINR(totalCost);
+        document.getElementById('resSellingPrice').textContent = formatINR(sellingPrice);
+        document.getElementById('resNetProfit').textContent = `+${formatINR(netProfit)}`;
+
+        return { totalCost, sellingPrice, marginPct, packaging, labor, overhead };
+      }
+
+      // ==================== MODULE 4: CUSTOMER INVOICING ====================
+
+      function renderInvoiceView() {
+        document.getElementById('invNumberBadge').textContent = `#INV-${appState.nextInvoiceSeq}`;
+        const dateInput = document.getElementById('invDate');
+        if (!dateInput.value) dateInput.value = todayISO();
+
+        // Populate Saved Products Picker
+        const picker = document.getElementById('invProductPicker');
+        picker.replaceChildren();
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = '-- Select saved product --';
+        picker.appendChild(defOpt);
+
+        appState.products.forEach(prod => {
+          const opt = document.createElement('option');
+          opt.value = prod.id;
+          opt.textContent = `${sanitizeText(prod.name, 45)} — ${formatINR(prod.sellingPrice)}`;
+          picker.appendChild(opt);
+        });
+
+        renderInvoiceLineItems();
+        recalculateInvoiceTotal();
+        renderSavedInvoicesHistory();
+      }
+
+      function renderInvoiceLineItems() {
+        const container = document.getElementById('invLineItemsList');
+        container.replaceChildren();
+
+        if (currentInvoiceItems.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-center py-3 text-night-600 dark:text-celestial-mist bg-cloud-100 dark:bg-night-900/60 rounded-2xl';
+          empty.textContent = 'No items in invoice yet. Pick a saved product or tap "+ Item".';
+          container.appendChild(empty);
+          return;
+        }
+
+        currentInvoiceItems.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-2xl bg-cloud-100 dark:bg-night-900 border border-cloud-300/70 dark:border-night-700 space-y-2';
+
+          const top = document.createElement('div');
+          top.className = 'flex items-center gap-2';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.maxLength = 80;
+          nameInput.value = item.name;
+          nameInput.placeholder = 'Product / Service description';
+          nameInput.className = 'flex-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-600 text-xs font-medium';
+          nameInput.addEventListener('input', (e) => {
+            currentInvoiceItems[idx].name = sanitizeText(e.target.value, 80);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'p-1.5 text-rose-500 text-xs font-bold';
+          delBtn.textContent = '✕';
+          delBtn.addEventListener('click', () => {
+            currentInvoiceItems.splice(idx, 1);
+            renderInvoiceLineItems();
+            recalculateInvoiceTotal();
+          });
+
+          top.appendChild(nameInput);
+          top.appendChild(delBtn);
+
+          const bottom = document.createElement('div');
+          bottom.className = 'flex items-center justify-between gap-2 text-xs';
+
+          const qtyWrap = document.createElement('div');
+          qtyWrap.className = 'flex items-center gap-1';
+          const qtyLbl = document.createElement('span');
+          qtyLbl.className = 'text-[11px] text-night-600 dark:text-celestial-mist';
+          qtyLbl.textContent = 'Qty:';
+          const qtyIn = document.createElement('input');
+          qtyIn.type = 'number';
+          qtyIn.min = '1';
+          qtyIn.step = '1';
+          qtyIn.value = item.qty;
+          qtyIn.className = 'w-14 px-2 py-1 rounded-xl bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-600 text-xs text-center font-semibold';
+          qtyIn.addEventListener('input', (e) => {
+            currentInvoiceItems[idx].qty = safeNum(e.target.value, 1, 1);
+            lineTotalSpan.textContent = formatINR(currentInvoiceItems[idx].qty * currentInvoiceItems[idx].rate);
+            recalculateInvoiceTotal();
+          });
+          qtyWrap.appendChild(qtyLbl);
+          qtyWrap.appendChild(qtyIn);
+
+          const rateWrap = document.createElement('div');
+          rateWrap.className = 'flex items-center gap-1';
+          const rateLbl = document.createElement('span');
+          rateLbl.className = 'text-[11px] text-night-600 dark:text-celestial-mist';
+          rateLbl.textContent = 'Rate ₹:';
+          const rateIn = document.createElement('input');
+          rateIn.type = 'number';
+          rateIn.min = '0';
+          rateIn.step = '1';
+          rateIn.value = item.rate;
+          rateIn.className = 'w-20 px-2 py-1 rounded-xl bg-white dark:bg-night-800 border border-cloud-300 dark:border-night-600 text-xs text-right font-semibold';
+          rateIn.addEventListener('input', (e) => {
+            currentInvoiceItems[idx].rate = safeNum(e.target.value, 0);
+            lineTotalSpan.textContent = formatINR(currentInvoiceItems[idx].qty * currentInvoiceItems[idx].rate);
+            recalculateInvoiceTotal();
+          });
+          rateWrap.appendChild(rateLbl);
+          rateWrap.appendChild(rateIn);
+
+          const lineTotalSpan = document.createElement('span');
+          lineTotalSpan.className = 'font-display font-bold text-night-900 dark:text-celestial-teal';
+          lineTotalSpan.textContent = formatINR(safeNum(item.qty, 1) * safeNum(item.rate, 0));
+
+          bottom.appendChild(qtyWrap);
+          bottom.appendChild(rateWrap);
+          bottom.appendChild(lineTotalSpan);
+
+          row.appendChild(top);
+          row.appendChild(bottom);
+          container.appendChild(row);
+        });
+      }
+
+      function recalculateInvoiceTotal() {
+        const subtotal = currentInvoiceItems.reduce((sum, item) => {
+          return sum + safeNum(item.qty, 1) * safeNum(item.rate, 0);
+        }, 0);
+        const discount = safeNum(document.getElementById('invDiscount').value, 0);
+        const gstRate = safeNum(document.getElementById('invGstRate').value, 0, 0, 50);
+
+        const taxable = Math.max(0, subtotal - discount);
+        const gstAmount = taxable * (gstRate / 100);
+        const grandTotal = taxable + gstAmount;
+
+        document.getElementById('invGrandTotalDisplay').textContent = formatINR(grandTotal);
+        return { subtotal, discount, gstRate, gstAmount, grandTotal };
+      }
+
+      function openInvoicePreviewModal(invoiceObj) {
+        document.getElementById('prevBizName').textContent = sanitizeText(appState.profile.name, 60);
+        document.getElementById('prevBizTagline').textContent = sanitizeText(appState.profile.tagline, 90);
+        document.getElementById('prevBizContact').textContent = sanitizeText(appState.profile.contact, 90);
+
+        document.getElementById('prevInvNumber').textContent = `#${sanitizeText(invoiceObj.number, 20)}`;
+        document.getElementById('prevInvDate').textContent = sanitizeText(invoiceObj.date, 20);
+        document.getElementById('prevCustName').textContent = sanitizeText(invoiceObj.customerName, 80);
+        document.getElementById('prevCustContact').textContent = sanitizeText(invoiceObj.customerContact, 60);
+        document.getElementById('prevInvStatus').textContent = sanitizeText(invoiceObj.status, 30);
+
+        const tbody = document.getElementById('prevItemsBody');
+        tbody.replaceChildren();
+
+        let subtotal = 0;
+        invoiceObj.items.forEach(item => {
+          const lineAmt = safeNum(item.qty, 1) * safeNum(item.rate, 0);
+          subtotal += lineAmt;
+
+          const tr = document.createElement('tr');
+
+          const tdName = document.createElement('td');
+          tdName.className = 'py-2 font-medium text-night-900 pr-2';
+          tdName.textContent = sanitizeText(item.name, 80);
+
+          const tdQty = document.createElement('td');
+          tdQty.className = 'py-2 text-center text-slate-600';
+          tdQty.textContent = String(safeNum(item.qty, 1));
+
+          const tdRate = document.createElement('td');
+          tdRate.className = 'py-2 text-right text-slate-600';
+          tdRate.textContent = formatINR(item.rate);
+
+          const tdTotal = document.createElement('td');
+          tdTotal.className = 'py-2 text-right font-semibold text-night-900';
+          tdTotal.textContent = formatINR(lineAmt);
+
+          tr.appendChild(tdName);
+          tr.appendChild(tdQty);
+          tr.appendChild(tdRate);
+          tr.appendChild(tdTotal);
+          tbody.appendChild(tr);
+        });
+
+        const discount = safeNum(invoiceObj.discount, 0);
+        const gstRate = safeNum(invoiceObj.gstRate, 0);
+        const taxable = Math.max(0, subtotal - discount);
+        const gstAmt = taxable * (gstRate / 100);
+        const grand = taxable + gstAmt;
+
+        document.getElementById('prevSubtotal').textContent = formatINR(subtotal);
+        document.getElementById('prevDiscountRow').style.display = discount > 0 ? 'flex' : 'none';
+        document.getElementById('prevDiscount').textContent = `-${formatINR(discount)}`;
+        document.getElementById('prevGstRow').style.display = gstRate > 0 ? 'flex' : 'none';
+        document.getElementById('prevGstLabel').textContent = `GST (${gstRate}%)`;
+        document.getElementById('prevGstAmount').textContent = formatINR(gstAmt);
+        document.getElementById('prevGrandTotal').textContent = formatINR(grand);
+
+        document.getElementById('invoicePrintModal').classList.remove('hidden');
+      }
+
+      function renderSavedInvoicesHistory() {
+        const list = document.getElementById('savedInvoicesList');
+        list.replaceChildren();
+
+        if (appState.invoices.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-center py-4 text-night-600 dark:text-celestial-mist';
+          empty.textContent = 'No invoices generated yet.';
+          list.appendChild(empty);
+          return;
+        }
+
+        appState.invoices.slice().reverse().forEach(inv => {
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-3xl bg-white dark:bg-night-800 border border-cloud-300/80 dark:border-night-700/80 flex items-center justify-between shadow-sm';
+
+          const left = document.createElement('div');
+          const topLine = document.createElement('div');
+          topLine.className = 'flex items-center gap-2';
+
+          const num = document.createElement('span');
+          num.className = 'font-display font-bold text-xs text-night-900 dark:text-celestial-teal';
+          num.textContent = `#${sanitizeText(inv.number, 20)}`;
+
+          const cust = document.createElement('span');
+          cust.className = 'font-semibold text-xs text-night-900 dark:text-cloud-50';
+          cust.textContent = sanitizeText(inv.customerName, 50);
+
+          topLine.appendChild(num);
+          topLine.appendChild(cust);
+
+          const sub = document.createElement('div');
+          sub.className = 'text-[11px] text-night-600 dark:text-celestial-mist mt-0.5';
+          sub.textContent = `${sanitizeText(inv.date, 15)} • ${sanitizeText(inv.status, 25)}`;
+
+          left.appendChild(topLine);
+          left.appendChild(sub);
+
+          const right = document.createElement('div');
+          right.className = 'flex items-center gap-2';
+
+          const amt = document.createElement('span');
+          amt.className = 'font-display font-bold text-sm text-night-900 dark:text-cloud-50';
+          amt.textContent = formatINR(inv.grandTotal);
+
+          const viewBtn = document.createElement('button');
+          viewBtn.type = 'button';
+          viewBtn.className = 'px-3 py-1.5 rounded-xl bg-night-900 dark:bg-night-700 text-cloud-50 text-xs font-semibold';
+          viewBtn.textContent = 'View';
+          viewBtn.addEventListener('click', () => openInvoicePreviewModal(inv));
+
+          right.appendChild(amt);
+          right.appendChild(viewBtn);
+
+          card.appendChild(left);
+          card.appendChild(right);
+          list.appendChild(card);
+        });
+      }
+
+      // ==================== SECURITY PIN & SETTINGS MODAL ====================
+
+      function checkPinLockOnBoot() {
+        try {
+          const pinHash = localStorage.getItem(STORAGE_KEYS.PIN_HASH);
+          if (pinHash) {
+            document.getElementById('pinLockOverlay').classList.remove('hidden');
+          }
+        } catch (e) {}
+      }
+
+      function updatePinStatusUI() {
+        const hasPin = Boolean(localStorage.getItem(STORAGE_KEYS.PIN_HASH));
+        document.getElementById('pinStatusText').textContent = hasPin
+          ? 'Status: Vault PIN Lock is ACTIVE (SHA-256 protected).'
+          : 'Status: Vault PIN Lock is currently OFF.';
+      }
+
+      // ==================== EVENT LISTENERS BINDING ====================
+
+      function bindEvents() {
+        // Theme toggles
+        document.getElementById('lightModeBtn').addEventListener('click', () => applyTheme('light'));
+        document.getElementById('darkModeBtn').addEventListener('click', () => applyTheme('dark'));
+
+        // Navigation triggers
+        document.querySelectorAll('.nav-btn, .nav-trigger').forEach(el => {
+          el.addEventListener('click', () => {
+            const target = el.getAttribute('data-nav');
+            if (target) switchView(target);
+          });
+        });
+
+        // Dashboard quick add material
+        document.getElementById('dashQuickAddMaterialBtn').addEventListener('click', () => {
+          switchView('materials');
+          openMaterialForm();
+        });
+
+        // Materials module events
+        document.getElementById('toggleMaterialFormBtn').addEventListener('click', () => openMaterialForm());
+        document.getElementById('cancelMaterialFormBtn').addEventListener('click', () => {
+          document.getElementById('materialForm').classList.add('hidden');
+        });
+
+        ['matPrice', 'matQty', 'matUnit'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateMaterialUnitPreview);
+        });
+
+        document.getElementById('materialForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = sanitizeText(document.getElementById('matEditId').value, 40);
+          const name = sanitizeText(document.getElementById('matName').value, 80);
+          const shop = sanitizeText(document.getElementById('matShop').value, 60);
+          const category = sanitizeText(document.getElementById('matCategory').value, 40);
+          const price = safeNum(document.getElementById('matPrice').value, 0, 0);
+          const qty = safeNum(document.getElementById('matQty').value, 1, 0.01);
+          const unit = sanitizeText(document.getElementById('matUnit').value, 10) || 'pcs';
+          const date = sanitizeText(document.getElementById('matDate').value, 15) || todayISO();
+
+          if (!name || !shop) {
+            showToast('Please enter material & shop name');
+            return;
+          }
+
+          if (editId) {
+            const idx = appState.materials.findIndex(m => m.id === editId);
+            if (idx !== -1) {
+              appState.materials[idx] = { id: editId, name, shop, category, price, qty, unit, date };
+              showToast('Material updated');
+            }
+          } else {
+            appState.materials.unshift({
+              id: 'mat_' + Date.now(),
+              name,
+              shop,
+              category,
+              price,
+              qty,
+              unit,
+              date
+            });
+            showToast('Material added to vault');
+          }
+
+          saveState();
+          document.getElementById('materialForm').classList.add('hidden');
+          renderMaterials();
+        });
+
+        document.getElementById('materialSearchInput').addEventListener('input', renderMaterials);
+        document.getElementById('materialShopFilter').addEventListener('change', renderMaterials);
+
+        // Pricing Calculator events
+        document.getElementById('calcAddIngredientBtn').addEventListener('click', () => {
+          const matId = document.getElementById('calcMaterialSelect').value;
+          if (!matId) {
+            showToast('Select a material first');
+            return;
+          }
+          const existing = currentRecipe.find(r => r.materialId === matId);
+          if (existing) {
+            existing.qtyUsed += 1;
+          } else {
+            currentRecipe.push({ materialId: matId, qtyUsed: 1 });
+          }
+          renderRecipeIngredients();
+          recalculateProductPricing();
+        });
+
+        ['calcPackaging', 'calcLabor', 'calcOverhead', 'calcMarginSlider'].forEach(id => {
+          document.getElementById(id).addEventListener('input', recalculateProductPricing);
+        });
+
+        document.getElementById('resetCalcBtn').addEventListener('click', () => {
+          document.getElementById('calcProductName').value = '';
+          currentRecipe = [];
+          renderRecipeIngredients();
+          recalculateProductPricing();
+          showToast('Calculator cleared');
+        });
+
+        document.getElementById('saveProductRecipeBtn').addEventListener('click', () => {
+          const name = sanitizeText(document.getElementById('calcProductName').value, 80);
+          if (!name) {
+            showToast('Enter a Final Product Name first');
+            return;
+          }
+          const calc = recalculateProductPricing();
+          appState.products.unshift({
+            id: 'prod_' + Date.now(),
+            name,
+            ingredients: JSON.parse(JSON.stringify(currentRecipe)),
+            packaging: calc.packaging,
+            labor: calc.labor,
+            overhead: calc.overhead,
+            marginPercent: calc.marginPct,
+            costPrice: Number(calc.totalCost.toFixed(2)),
+            sellingPrice: Math.round(calc.sellingPrice)
+          });
+          saveState();
+          showToast('Saved product to catalog!');
+          switchView('dashboard');
+        });
+
+        // Invoicing events
+        document.getElementById('invProductPicker').addEventListener('change', (e) => {
+          const prodId = e.target.value;
+          if (!prodId) return;
+          const prod = appState.products.find(p => p.id === prodId);
+          if (prod) {
+            currentInvoiceItems.push({
+              name: sanitizeText(prod.name, 80),
+              qty: 1,
+              rate: safeNum(prod.sellingPrice, 0)
+            });
+            renderInvoiceLineItems();
+            recalculateInvoiceTotal();
+          }
+          e.target.value = '';
+        });
+
+        document.getElementById('invAddCustomItemBtn').addEventListener('click', () => {
+          currentInvoiceItems.push({ name: 'Custom Handmade Item', qty: 1, rate: 150 });
+          renderInvoiceLineItems();
+          recalculateInvoiceTotal();
+        });
+
+        document.getElementById('invDiscount').addEventListener('input', recalculateInvoiceTotal);
+        document.getElementById('invGstRate').addEventListener('change', recalculateInvoiceTotal);
+
+        document.getElementById('createInvoiceBtn').addEventListener('click', () => {
+          const customerName = sanitizeText(document.getElementById('invCustomerName').value, 80) || 'Walk-in Customer';
+          const customerContact = sanitizeText(document.getElementById('invCustomerContact').value, 60);
+          const date = sanitizeText(document.getElementById('invDate').value, 20) || todayISO();
+          const status = sanitizeText(document.getElementById('invStatus').value, 30);
+
+          if (currentInvoiceItems.length === 0) {
+            showToast('Add at least one item to invoice');
+            return;
+          }
+
+          const totals = recalculateInvoiceTotal();
+          const invNumber = `INV-${appState.nextInvoiceSeq}`;
+          const newInvoice = {
+            id: 'inv_' + Date.now(),
+            number: invNumber,
+            date,
+            customerName,
+            customerContact,
+            status,
+            items: JSON.parse(JSON.stringify(currentInvoiceItems)),
+            discount: totals.discount,
+            gstRate: totals.gstRate,
+            grandTotal: Number(totals.grandTotal.toFixed(2))
+          };
+
+          appState.invoices.push(newInvoice);
+          appState.nextInvoiceSeq += 1;
+          saveState();
+
+          // Reset builder for next customer
+          currentInvoiceItems = [];
+          document.getElementById('invCustomerName').value = '';
+          document.getElementById('invCustomerContact').value = '';
+          document.getElementById('invDiscount').value = '0';
+
+          renderInvoiceView();
+          openInvoicePreviewModal(newInvoice);
+          showToast(`Generated ${invNumber}`);
+        });
+
+        // Print Invoice Modal controls
+        document.getElementById('printInvoiceActionBtn').addEventListener('click', () => {
+          window.print();
+        });
+        document.getElementById('closeInvoicePreviewBtn').addEventListener('click', () => {
+          document.getElementById('invoicePrintModal').classList.add('hidden');
+        });
+
+        // Settings, Security & Backup Modal
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+          document.getElementById('setBizName').value = appState.profile.name;
+          document.getElementById('setBizTagline').value = appState.profile.tagline;
+          document.getElementById('setBizContact').value = appState.profile.contact;
+          updatePinStatusUI();
+          document.getElementById('settingsModal').classList.remove('hidden');
+        });
+
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.add('hidden');
+        });
+
+        document.getElementById('saveBizProfileBtn').addEventListener('click', () => {
+          appState.profile.name = sanitizeText(document.getElementById('setBizName').value, 60) || 'CelestiaCraft Studio';
+          appState.profile.tagline = sanitizeText(document.getElementById('setBizTagline').value, 90);
+          appState.profile.contact = sanitizeText(document.getElementById('setBizContact').value, 90);
+          saveState();
+          renderDashboard();
+          showToast('Brand profile saved');
+        });
+
+        // SHA-256 PIN Setup & Unlock
+        document.getElementById('savePinBtn').addEventListener('click', async () => {
+          const pin = document.getElementById('setNewPinInput').value.trim();
+          if (!/^\d{4}$/.test(pin)) {
+            showToast('Enter a valid 4-digit numeric PIN');
+            return;
+          }
+          const hash = await sha256Hex(pin);
+          localStorage.setItem(STORAGE_KEYS.PIN_HASH, hash);
+          document.getElementById('setNewPinInput').value = '';
+          updatePinStatusUI();
+          showToast('4-digit PIN lock enabled');
+        });
+
+        document.getElementById('removePinBtn').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEYS.PIN_HASH);
+          updatePinStatusUI();
+          showToast('PIN lock disabled');
+        });
+
+        document.getElementById('pinUnlockBtn').addEventListener('click', async () => {
+          const entered = document.getElementById('pinUnlockInput').value.trim();
+          const storedHash = localStorage.getItem(STORAGE_KEYS.PIN_HASH);
+          if (!storedHash) {
+            document.getElementById('pinLockOverlay').classList.add('hidden');
+            return;
+          }
+          const enteredHash = await sha256Hex(entered);
+          if (enteredHash === storedHash) {
+            document.getElementById('pinLockOverlay').classList.add('hidden');
+            document.getElementById('pinUnlockInput').value = '';
+            document.getElementById('pinUnlockError').textContent = '';
+          } else {
+            document.getElementById('pinUnlockError').textContent = 'Incorrect PIN. Try again.';
+          }
+        });
+
+        // Export / Import JSON Backup
+        document.getElementById('exportBackupBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `celestiacraft-backup-${todayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Offline backup downloaded');
+        });
+
+        document.getElementById('importBackupInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              if (!imported || !Array.isArray(imported.materials) || !Array.isArray(imported.products)) {
+                throw new Error('Invalid backup structure');
+              }
+              appState = {
+                profile: imported.profile || DEFAULT_STATE.profile,
+                materials: imported.materials,
+                products: imported.products,
+                invoices: Array.isArray(imported.invoices) ? imported.invoices : [],
+                nextInvoiceSeq: safeNum(imported.nextInvoiceSeq, 1001, 1, 9999999)
+              };
+              saveState();
+              switchView('dashboard');
+              document.getElementById('settingsModal').classList.add('hidden');
+              showToast('Backup restored successfully!');
+            } catch (err) {
+              showToast('Invalid JSON backup file');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('resetDemoDataBtn').addEventListener('click', () => {
+          appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          saveState();
+          switchView('dashboard');
+          document.getElementById('settingsModal').classList.add('hidden');
+          showToast('Sample studio data restored');
+        });
+      }
+
+      // ==================== BOOT APPLICATION ====================
+      window.addEventListener('DOMContentLoaded', () => {
+        initTheme();
+        checkPinLockOnBoot();
+        bindEvents();
+        switchView('dashboard');
+      });
+    })();
+  </script>
+</body>
+</html>
